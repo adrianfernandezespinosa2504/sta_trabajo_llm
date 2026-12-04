@@ -296,3 +296,191 @@ Finalización y verificación de los scripts de configuración y arranque de GPT
 - Se ejecuta el script y se verifica que elimina correctamente la instalación realizada desde código fuente.
 - Se mantienen los ficheros de configuración, los modelos descargados y las dependencias del sistema, al no formar parte de los ficheros propios de la instalación que se pretende eliminar.
 - Se vuelve a ejecutar `instalar_gpt4all.sh` y se comprueba que GPT4All puede instalarse nuevamente desde cero mediante el procedimiento automatizado.
+
+
+-------------------------------------------------------------------------------------------------------------------------------------------------
+
+15/11/26
+
+SEGUNDA PARTE
+Actualización de llama.cpp desde código fuente y validación:**
+
+- Se comprueba que la versión instalada inicialmente era `0.6.0-dev` (build 11484, commit `5de733437`).
+- Se crea una etiqueta local de respaldo (`respaldo-antes-actualizacion`) y una copia de seguridad de los archivos instalados en `/usr/local`.
+- Se selecciona la versión etiquetada `v1.0.0` (commit `b1b770d90`).
+- Se configura y compila el proyecto correctamente mediante CMake y Ninja (396/396 tareas).
+- Se instala la nueva versión y se actualiza la configuración de bibliotecas mediante `ldconfig`.
+- La nueva versión informa `1.0.0-dev` (build 12359, commit `b1b770d90`).
+- Durante la primera prueba funcional, el kernel termina el proceso `llama-server` por falta de memoria. Se identifica que la máquina virtual AlmaLinux tenía asignados 4 GB de RAM. Tras corregir la configuración y reiniciar, el sistema reconoce aproximadamente 7,2 GiB.
+- Se vuelve a arrancar el servidor y se comprueba que el modelo `Llama-3.2-1B-Instruct-Q4_0.gguf` se carga correctamente.
+- Se valida la API mediante `/v1/models` y `/v1/chat/completions`, obteniendo correctamente la respuesta `Hola.`.
+
+Resultado: actualización desde código fuente y funcionamiento del servidor llama.cpp validados correctamente.
+
+
+
+-------------------------------------------------------------------------------------------------------------------------------------------------
+
+16/11/26
+
+Análisis del equipo físico del laboratorio (`lt14.ait.us.es`):
+
+- Se comprueban las características del equipo del laboratorio para valorar las posibilidades de utilizar aceleración mediante GPU.
+- Sistema operativo: AlmaLinux 9.8, arquitectura x86_64 y kernel `5.14.0-lt`.
+- Procesador: Intel Core i3-4130 a 3,40 GHz, con 2 núcleos y 4 hilos.
+- Memoria RAM: 15 GiB, con 19 GiB de memoria swap.
+- Tarjeta gráfica: Intel HD Graphics 4400 (Haswell), integrada en el procesador.
+- Controlador gráfico: `i915`. Se comprueba la existencia de los dispositivos `/dev/dri/card0` y `/dev/dri/renderD128`.
+- No se detecta hardware NVIDIA ni está disponible `nvidia-smi`, por lo que no es posible utilizar CUDA.
+- Se comprueba que el equipo dispone de algunos componentes de Vulkan (`vulkan-loader`, `mesa-vulkan-drivers`, cabeceras y bibliotecas de desarrollo), pero inicialmente no están disponibles herramientas como `vulkaninfo` ni `glslc`.
+
+**Resultado:** el equipo dispone de una GPU Intel integrada, pero es necesario comprobar si su controlador y hardware permiten utilizar el backend Vulkan de llama.cpp. La presencia de los componentes de Vulkan instalados no garantiza que la GPU sea compatible ni que pueda realizar inferencias. Se dejan estas comprobaciones pendientes para la próxima sesión presencial en el laboratorio.
+
+
+
+Pruebas de compilación de llama.cpp con soporte Vulkan:
+
+- Se analiza la posibilidad de utilizar aceleración mediante GPU en llama.cpp, siguiendo las indicaciones del profesor sobre la conveniencia de comprobar el uso de la tarjeta gráfica.
+- Se comprueba que la máquina virtual utiliza el dispositivo gráfico virtual de VMware y que Vulkan detecta únicamente `llvmpipe`, un controlador por software que realiza las operaciones mediante CPU.
+- Se instalan las herramientas y dependencias necesarias para compilar con Vulkan: `glslc` y `spirv-headers-devel`, además de comprobar la disponibilidad de Vulkan mediante `pkg-config`.
+- Se configura una compilación independiente de llama.cpp `v1.0.0` mediante CMake, habilitando la opción `GGML_VULKAN=ON`.
+- Se completa correctamente la compilación (752/752 tareas), generando el ejecutable `llama-server` y la biblioteca `libggml-vulkan.so`.
+- Se comprueba que el servidor está enlazado con las bibliotecas de Vulkan y que el backend se ha incorporado correctamente a la compilación.
+- Se ejecuta `llama-server --list-devices` y se obtiene `Available devices: (none)`. Se contrasta el resultado con `vulkaninfo`, que confirma que el único dispositivo disponible es `llvmpipe` (`PHYSICAL_DEVICE_TYPE_CPU`).
+
+**Resultado:** se valida la compilación de llama.cpp con soporte Vulkan, pero no es posible realizar pruebas de aceleración GPU en la máquina virtual, al no disponer de un dispositivo Vulkan compatible. Se conserva esta compilación de prueba sin modificar la instalación funcional anterior.
+
+Preparación de las pruebas con GPU en el laboratorio:
+
+- Se identifica que los equipos del laboratorio disponen de una Intel HD Graphics 4400 con controlador `i915`, por lo que se plantea comprobar la compatibilidad de su controlador Vulkan con el backend de llama.cpp.
+- Se decide posponer las pruebas de inferencia mediante GPU hasta disponer nuevamente de acceso a los equipos físicos del laboratorio.
+
+
+
+-------------------------------------------------------------------------------------------------------------------------------------------------
+
+30/11/26
+
+### Pruebas de aceleración GPU en los equipos físicos del laboratorio
+
+- Se retoman las pruebas de aceleración mediante GPU en los equipos físicos del laboratorio, siguiendo las indicaciones del profesor sobre la necesidad de comprobar previamente la compatibilidad del hardware.
+- Se comprueba que el controlador Vulkan de Mesa detecta la GPU Intel HD Graphics 4400 de los equipos utilizados.
+- Se consulta la información proporcionada por Vulkan mediante `vulkaninfo`, observándose que la característica `storageBuffer16BitAccess` no está disponible (`false`).
+- Se analiza el código fuente del backend Vulkan de llama.cpp y se comprueba que requiere dicha característica para admitir el dispositivo. Como consecuencia, la GPU es rechazada y no puede utilizarse para acelerar la inferencia mediante este backend.
+- Se identifica que el problema no está en la detección de la GPU, sino en la ausencia de una característica Vulkan requerida por la implementación de llama.cpp.
+
+**Resultado:** se comprueba que la Intel HD Graphics 4400 es detectada por Vulkan, pero no puede utilizarse con el backend Vulkan de llama.cpp debido a la falta de compatibilidad con `storageBuffer16BitAccess`. Por tanto, las pruebas de inferencia en estos equipos continúan realizándose mediante CPU.
+
+### Investigación de compatibilidad de otros backends GPU
+
+- Se revisa la documentación y los repositorios de ambos servicios para identificar los requisitos de compatibilidad de sus backends de aceleración GPU.
+- Se comprueba que llama.cpp dispone de backends específicos para GPU NVIDIA (CUDA) y AMD (HIP/ROCm), además de permitir la aceleración mediante Vulkan.
+- Se revisan también los requisitos de SYCL y OpenVINO, comprobándose que la Intel HD Graphics 4400 no cumple los requisitos de generación indicados para estos backends.
+- Se identifica que GPT4All contempla la aceleración mediante Vulkan/Kompute para GPU AMD y NVIDIA.
+- Se concluye que puede resultar conveniente realizar nuevas pruebas con un equipo que disponga de una GPU AMD compatible.
+
+**Resultado:** se identifican HIP/ROCm y Vulkan como alternativas para utilizar GPU AMD con llama.cpp, mientras que GPT4All contempla Vulkan/Kompute. Se considera necesario conocer el modelo exacto de la GPU antes de preparar las pruebas, para comprobar su compatibilidad con los backends correspondientes.
+
+
+- Se realizaron pruebas, el controlador Vulkan de Mesa detecta la GPU de los ordenadores del laboratorio, pero no tiene habilitado el acceso a la memoria storageBuffer16BitAccess necesaria para ejecutar el backend de Vulkan --> no se puede ejecutar en ese procesador Intel el backend Vulkan (requisito necesario).
+
+Ejemplo que lo que estamos buscando:
+1. llama.cpp carga el modelo y organiza el proceso de inferencia.
+2. El backend Vulkan de llama.cpp prepara las operaciones que quiere ejecutar en la GPU.
+3. Utiliza la API Vulkan para solicitar la ejecución de esas operaciones.
+4. El controlador Vulkan de Mesa implementa esas solicitudes para la GPU Intel.
+5. El controlador i915 participa en la gestión del hardware desde el kernel.
+6. La GPU ejecuta las operaciones que se le han enviado.
+
+https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md?plain=1#L23
+https://fuchsia.googlesource.com/third_party/mesa/%2B/e7a1e8f7356922726ec38326b65e81a99d7ff96e/src/intel/vulkan/anv_device.c?utm_source=chatgpt.com
+
+Las documentaciones de ambos servicios contemplan el uso de GPU AMD mediante backends específicos: HIP/ROCm en llama.cpp y Vulkan/Kompute en GPT4All. Además, llama.cpp también permite utilizar Vulkan.
+
+
+
+
+-------------------------------------------------------------------------------------------------------------------------------------------------
+
+3/12/26
+
+## Sesión de trabajo en el laboratorio: instalación y pruebas en equipo físico
+
+### 1. Instalación y configuración de llama.cpp
+
+Se ha conseguido compilar e instalar `llama.cpp` desde su código fuente en un equipo físico del laboratorio con AlmaLinux 9.8.
+
+Para habilitar la compilación con CUDA se instaló el CUDA Toolkit 13.5 desde el repositorio oficial de NVIDIA para RHEL 9. Entre las operaciones realizadas se encuentran:
+
+- Añadir el repositorio de CUDA de NVIDIA.
+- Instalar `cuda-toolkit-13-5` y las dependencias asociadas al controlador NVIDIA.
+- Incorporar el directorio de CUDA al `PATH` y configurar `LD_LIBRARY_PATH`.
+- Comprobar la instalación del compilador mediante `nvcc --version`.
+- Configurar y compilar `llama.cpp` habilitando el soporte CUDA (`GGML_CUDA=ON`).
+
+Se comprobó que el compilador CUDA estaba disponible en `/usr/local/cuda-13.5/bin/nvcc`.
+
+Una vez compilado, se ejecutó el script `arrancar_llamacpp.sh`. El servidor arrancó correctamente, cargó el modelo `Llama-3.2-1B-Instruct-Q4_0.gguf` y comenzó a escuchar en `127.0.0.1:8080`.
+
+**Pruebas funcionales realizadas:**
+
+- `GET /v1/models`: devuelve correctamente la información del modelo cargado.
+- `POST /v1/chat/completions`: genera una respuesta correctamente a partir de un mensaje del usuario.
+- Se comprobó que una petición `GET` a `/v1/completion` devuelve un error HTTP 404. Para utilizar el endpoint de chat compatible con OpenAI debe emplearse `POST /v1/chat/completions`.
+
+La respuesta de prueba «Cuenta del 1 al 5» generó 39 tokens a una velocidad aproximada de 23,82 tokens/s.
+
+**Incidencias y aspectos pendientes:**
+
+- El registro indica que el puerto utilizado en esta ejecución es el 8080. También aparece un aviso de que el puerto predeterminado cambiará a 9931 en una versión futura. Se deberá comprobar la versión exacta de `llama.cpp` y revisar el script de arranque antes de modificar el puerto.
+- Aunque la compilación se realizó habilitando CUDA, no se ha confirmado que la inferencia esté utilizando realmente la GPU.
+- El comando `nvidia-smi` no consiguió comunicarse con el controlador NVIDIA. No se cargó ningún módulo NVIDIA mediante `lsmod`, aunque DKMS indicaba que el módulo estaba instalado para el kernel utilizado.
+- Se identificó la tarjeta gráfica como una NVIDIA GeForce GT 730 basada en GK208B, con arquitectura Kepler y capacidad de cómputo 3.5. La versión CUDA 13.5 no admite las arquitecturas antiguas que requiere esta tarjeta.
+- Queda pendiente comprobar la compatibilidad de una versión anterior de CUDA y de un controlador NVIDIA compatible con esta GPU.
+
+### 2. Instalación de GPT4All
+
+Se intentó instalar GPT4All desde código fuente, utilizando el repositorio oficial y el commit `b666d16`.
+
+Para preparar el entorno de compilación se instaló GCC Toolset 15 y se actualizaron e instalaron diversas dependencias de Qt6. Durante el proceso fue necesario resolver sucesivamente dependencias que CMake no encontraba, entre ellas:
+
+- `qt6-qtbase-devel` y `qt6-qtbase-private-devel`.
+- `qt6-qtdeclarative-devel`.
+- `qt6-qthttpserver-devel`.
+- `qt6-qttools-devel`.
+- `qt6-qtsvg-devel`.
+- `qt6-qtpdf-devel`.
+- `qt6-qt5compat`.
+
+También se instalaron otras dependencias de Qt6 mediante los paquetes requeridos por los anteriores.
+
+Durante la resolución de conflictos con las versiones de Qt6 instaladas en el sistema, se detectó que Veyon impedía completar la actualización necesaria. Finalmente, se desinstaló Veyon mediante `dnf remove veyon`, tras lo cual se pudo continuar con la instalación de las dependencias de Qt6.
+
+La configuración de CMake consiguió avanzar hasta la detección del compilador CUDA. Sin embargo, al intentar compilar GPT4All con CUDA 13.5, apareció el error:
+
+`nvcc fatal: Unsupported gpu architecture 'compute_50'`
+
+GPT4All solicitaba arquitecturas CUDA antiguas que no son compatibles con la versión 13.5 instalada. Por tanto, no se consiguió completar la compilación con aceleración CUDA.
+
+**Conclusión y aspectos pendientes:**
+
+- La configuración de las dependencias de Qt6 permitió avanzar en el proceso de compilación.
+- La compilación de GPT4All con CUDA 13.5 quedó bloqueada por la incompatibilidad entre las arquitecturas solicitadas por el proyecto y las admitidas por el compilador.
+- Se deberá estudiar la posibilidad de utilizar una versión anterior de CUDA compatible con la arquitectura Kepler de la GT 730, comprobando también la compatibilidad del controlador NVIDIA y del sistema operativo.
+- No se debe considerar GPT4All correctamente instalado hasta completar la compilación y comprobar el arranque de la aplicación.
+
+### 3. Comparación preliminar de rendimiento
+
+Se realizaron peticiones de prueba al servidor `llama.cpp` del equipo físico del laboratorio y al servidor ejecutado en la máquina virtual, utilizando el mismo modelo GGUF y una petición equivalente.
+
+| Métrica | Equipo físico del laboratorio | Máquina virtual |
+|---|---:|---:|
+| Tokens de entrada | 43 | 43 |
+| Tokens generados | 39 | 41 |
+| Velocidad de procesamiento del prompt | 52,97 tokens/s | 19,44 tokens/s |
+| Velocidad de generación | 23,82 tokens/s | 8,29 tokens/s |
+| Tiempo de generación | 1,60 s | 4,82 s |
+
+El equipo físico obtuvo una velocidad de generación aproximadamente 2,87 veces superior a la de la máquina virtual.
+
+Estos resultados constituyen una primera comparación orientativa. No permiten atribuir la diferencia al uso de GPU, ya que todavía no se ha confirmado la utilización efectiva de la tarjeta gráfica. Además, sería necesario repetir las pruebas bajo condiciones controladas para obtener una comparación rigurosa.

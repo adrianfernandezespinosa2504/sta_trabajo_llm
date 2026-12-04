@@ -1,15 +1,16 @@
 #!/bin/bash
-# desinstalar_llamacpp.sh - versión 1 (01/11/26)
+# desinstalar_llamacpp.sh - versión 1 (04/12/26)
 # Deshace lo que hace instalar_llamacpp.sh (no borra el código fuente)
 
 # Variables
-MANIFEST="/root/llama.cpp/build/install_manifest.txt"   # lista de ficheros instalados
+MANIFEST="/root/llama.cpp/build-cuda/install_manifest.txt"   # lista de ficheros instalados
 
 # Desinstalación
 if [ -f "$MANIFEST" ]; then
+    
     # Borrar los ficheros que copió cmake --install
     while read -r fichero; do               # guarda en 'fichero' la ruta que se quiere borrar
-        rm -f "$fichero"
+        rm -f -- "$fichero"
     done < "$MANIFEST"
 
     # Borrar las carpetas de CMake que hayan quedado vacías

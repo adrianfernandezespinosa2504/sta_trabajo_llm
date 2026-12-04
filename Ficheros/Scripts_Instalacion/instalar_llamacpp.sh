@@ -1,58 +1,77 @@
 #!/bin/bash
-# instalar_llamacpp.sh - versión 6 (06/11/26)
+# instalar_llamacpp.sh - versión 7 (03/12/26)
 # Instalación de llama.cpp mediante codigo fuente
 # Instalación de dependencias mediante paquetes
+# Compilación con CUDA 13.5
 
 # Variables
 LLAMA_DIR_COMP="/root/llama.cpp"               # código fuente y compilación
+BUILD_DIR="$LLAMA_DIR_COMP/build-cuda"
 LLAMA_BIN="/usr/local/bin/llama-server"
-COMMIT="5de733437"                             # versión compilada y probada
+VERSION="v1.1.0"                               # versión compilada y probada
+CUDA_DIR="/usr/local/cuda-13.5"
 
 # Instalación
 # Dependencias (paquetes)
-
 if dnf install -y git cmake gcc-c++ ninja-build; then       # instalación de dependencias desde paquetes
 
-    # Descarga del código fuente
-    if [ ! -d "$LLAMA_DIR_COMP" ]; then
-        git clone https://github.com/ggml-org/llama.cpp "$LLAMA_DIR_COMP"
-    fi
-
-    if [ -d "$LLAMA_DIR_COMP/.git" ]; then
-        cd "$LLAMA_DIR_COMP"
+    # Comprobar CUDA
+    if [ -x "$CUDA_DIR/bin/nvcc" ]; then
+	export PATH="$CUDA_DIR/bin:$PATH"                             # Añadir el directorio de ejecutables CUDA a PATH
+	export LD_LIBRARY_PATH="$CUDA_DIR/lib64:${LD_LIBRARY_PATH}"   # Añadir el directorio de bibliotecas CUDA a LD_LIBRARY_PATH
+	
+	
+	# Descarga del código fuente
+	if [ ! -d "$LLAMA_DIR_COMP"/.git ]; then
+            git clone --recurse-submodules https://github.com/ggml-org/llama.cpp "$LLAMA_DIR_COMP"   # Submódulos incluidos
+	    echo "Repositorio de llama.cpp descargado con éxito"
+	fi
+	
+	if [ -d "$LLAMA_DIR_COMP/.git" ]; then
+            cd "$LLAMA_DIR_COMP"
 
         # Selección de la versión
-        if git fetch origin && git checkout "$COMMIT"; then
+            if git fetch --tags origin &&
+		    git checkout --detach "refs/tags/$VERSION" &&       # Nos posicionamos en la versión
+		    git submodule update --init --recursive; then       # Y los submodulos de esa versión
 
             # Compilación
-            if cmake -B build -G Ninja &&
-               cmake --build build -j2 &&                  # cambiar según los procesadores de los ltXX
-               cmake --install build; then                 # instalación desde codigo fuente
+		if cmake -S "$LLAMA_DIR_COMP" -B "$BUILD_DIR" -G Ninja \
+			 -DCMAKE_BUILD_TYPE=Release \
+			 -DCMAKE_INSTALL_PREFIX=/usr/local \ 
+			 -DGGML_CUDA=ON \                                      
+			 -DCMAKE_CUDA_COMPILER="$CUDA_DIR/bin/nvcc" &&       # instalación incoprorando backend CUDA
+			cmake --build "$BUILD_DIR" --parallel 4 &&           # cambiar según los procesadores de los ltXX
+			cmake --install "$BUILD_DIR"; then                   # instalación desde codigo fuente
 
-		# Configuración de las librerías (para que el sistema encuentre las librerías de /usr/local/lib64)
-		echo /usr/local/lib64 > /etc/ld.so.conf.d/llama.conf
-
-		if ldconfig; then
-		    
-                    # Comprobamos la instalación
-                    if [ -x "$LLAMA_BIN" ]; then
-                        echo "llama.cpp instalado correctamente"
+		    # Configuración de las librerías (para que el sistema encuentre las librerías de /usr/local/lib64)
+		    echo -e "/usr/local/lib" > /etc/ld.so.conf.d/llama.conf
+		    echo -e "/usr/local/lib64" >> /etc/ld.so.conf.d/llama.conf
+		    echo -e "$CUDA_DIR/lib64" >> /etc/ld.so.conf.d/llama.conf
+		    if ldconfig; then
+			
+			# Comprobamos la instalación
+			if [ -x "$LLAMA_BIN" ]; then
+                            echo "llama.cpp $VERSION instalado correctamente"
+			else
+                            echo "Error: no se encuentra el ejecutable llama-server (comprobar permisos de ejecución)"
+			fi
                     else
-                        echo "Error: no se encuentra el ejecutable llama-server (comprobar permisos de ejecución)"
+			echo "Error al configurar las librerías"
                     fi
-                else
-                    echo "Error al configurar las librerías"
-                fi
+		else
+                    echo "Error durante la compilación o instalación de llama.cpp"
+		fi
             else
-                echo "Error durante la compilación o instalación de llama.cpp"
+		echo "Error al seleccionar la versión $VERSION de llama.cpp"
             fi
-        else
-            echo "Error al seleccionar la versión de llama.cpp"
-        fi
+	else
+            echo "Error al acceder al repositorio de llama.cpp"
+	fi
     else
-        echo "Error: no existe un repositorio válido de llama.cpp"
-    fi
-else
+	echo "Error: no se encuentra el compilador CUDA nvcc"
+    fi	     	
+else	
     echo "Error al instalar las dependencias"
 fi
 
