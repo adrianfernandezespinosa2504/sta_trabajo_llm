@@ -12,20 +12,18 @@ VERSION="v1.1.0"                               # versión compilada y probada
 CUDA_DIR="/usr/local/cuda-13.5"
 
 # Instalación
-# Dependencias (paquetes)
-if dnf install -y git cmake gcc-c++ ninja-build; then       # instalación de dependencias desde paquetes
-    
+# Instalación de dependencias desde paquetes
+if dnf install -y git cmake gcc-c++ ninja-build  nvidia-driver-cuda nvidia-driver-libs nvidia-driver-cuda-libs nvidia-persistenced; then 
+    echo "Controlador y bibliotecas instaladas correctamente"
+
     # Comprobar CUDA
     if dnf config-manager --add-repo https://developer.download.nvidia.com/compute/cuda/repos/rhel9/x86_64/cuda-rhel9.repo &&
 	    dnf clean all &&
 	    dnf -y install cuda-toolkit-13-5; then
 
 	NVCC="$CUDA_DIR/bin/nvcc"
-
-	
 	export PATH="$CUDA_DIR/bin:$PATH"                             # Añadir el directorio de ejecutables CUDA a PATH
 	export LD_LIBRARY_PATH="$CUDA_DIR/lib64:${LD_LIBRARY_PATH}"   # Añadir el directorio de bibliotecas CUDA a LD_LIBRARY_PATH
-	echo "Compilador CUDA encontrado: $NVCC"
 	
 	if [ -x "$NVCC" ]; then
             echo "Compilador CUDA encontrado: $NVCC"
@@ -57,6 +55,7 @@ if dnf install -y git cmake gcc-c++ ninja-build; then       # instalación de de
 			echo -e "/usr/local/lib" > /etc/ld.so.conf.d/llama.conf
 			echo -e "/usr/local/lib64" >> /etc/ld.so.conf.d/llama.conf
 			echo -e "$CUDA_DIR/lib64" >> /etc/ld.so.conf.d/llama.conf
+			echo "/usr/local/cuda/targets/x86_64-linux/lib" >> /etc/ld.so.conf.d/llama.conf
 			if ldconfig; then
 			    
 			    # Comprobamos la instalación
