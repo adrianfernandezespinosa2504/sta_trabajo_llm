@@ -6,7 +6,7 @@
 # Variables
 LLAMA_DIR_COMP="/root/llama.cpp"               # código fuente y compilación
 LLAMA_BIN="/usr/local/bin/llama-server"
-COMMIT="5de733437"                             # versión compilada y probada
+VERSION="v1.1.0"                               # versión compilada y probada
 
 # Instalación
 # Dependencias (paquetes)
@@ -22,11 +22,13 @@ if dnf install -y git cmake gcc-c++ ninja-build; then       # instalación de de
         cd "$LLAMA_DIR_COMP"
 
         # Selección de la versión
-        if git fetch origin && git checkout "$COMMIT"; then
+	if git fetch --tags origin &&
+		git checkout --detach "refs/tags/$VERSION" &&       # Nos posicionamos en la versión
+		git submodule update --init --recursive; then 
 
             # Compilación
             if cmake -B build -G Ninja &&
-               cmake --build build -j2 &&                  # cambiar según los procesadores de los ltXX
+               cmake --build build -j4 &&                  # cambiar según los procesadores de los ltXX
                cmake --install build; then                 # instalación desde codigo fuente
 
 		# Configuración de las librerías (para que el sistema encuentre las librerías de /usr/local/lib64)

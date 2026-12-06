@@ -14,7 +14,9 @@ if [ -x "$GPT4ALL_BIN" ]; then
         if ps -ax | grep -v grep | grep -q "$GPT4ALL_BIN"; then
             echo "GPT4All ya está en ejecución"
         else
-            "$GPT4ALL_BIN" > "$LOG" 2>&1 &
+	    QT_PLUGIN_PATH="/usr/lib64/qt6/plugins" \
+			  QT_DEBUG_PLUGINS=1 \
+			  "$GPT4ALL_BIN" > "$LOG" 2>&1 &
             echo "Servidor GPT4All iniciado. Registro: $LOG"
         fi
 	
