@@ -484,3 +484,46 @@ Se realizaron peticiones de prueba al servidor `llama.cpp` del equipo físico de
 El equipo físico obtuvo una velocidad de generación aproximadamente 2,87 veces superior a la de la máquina virtual.
 
 Estos resultados constituyen una primera comparación orientativa. No permiten atribuir la diferencia al uso de GPU, ya que todavía no se ha confirmado la utilización efectiva de la tarjeta gráfica. Además, sería necesario repetir las pruebas bajo condiciones controladas para obtener una comparación rigurosa.
+
+
+
+-------------------------------------------------------------------------------------------------------------------------------------------------
+
+6/12/26
+
+## Revisión de las pruebas de aceleración GPU y planificación de la entrega
+
+### 1. Pruebas adicionales con la GPU NVIDIA GeForce GT 730
+
+Se retoman las pruebas de aceleración mediante GPU en el equipo físico del laboratorio, identificado anteriormente con una NVIDIA GeForce GT 730 basada en el chip GK208B (arquitectura Kepler, capacidad de cómputo 3.5).
+
+- Se comprueba que la tarjeta gráfica requiere una versión de CUDA compatible con su arquitectura antigua. Se instala CUDA Toolkit 11.8 y las dependencias necesarias para realizar una compilación específica.
+- Se compila `llama.cpp` habilitando el backend CUDA (`GGML_CUDA=ON`) y especificando la arquitectura `35` (`sm_35`).
+- Se comprueba mediante `cuobjdump` que el ejecutable generado contiene código de máquina para la arquitectura `sm_35`, por lo que la compilación incorpora correctamente el soporte para la GPU objetivo.
+- Se instala el controlador NVIDIA 470.256.02 y se comprueba que los módulos del kernel se han compilado para el kernel utilizado (`5.14.0-lt`).
+- Sin embargo, los módulos NVIDIA no llegan a cargarse en el sistema. El controlador `nouveau` continúa gestionando la tarjeta gráfica.
+- Al ejecutar `llama-server` solicitando el uso de GPU mediante `--n-gpu-layers`, aparece el error `failed to initialize CUDA: no CUDA-capable device is detected`. El servidor continúa ejecutándose mediante CPU.
+
+**Resultado:** se consigue compilar llama.cpp con soporte CUDA para la arquitectura de la GT 730, pero no se consigue inicializar el controlador NVIDIA ni utilizar la GPU durante la inferencia. Por tanto, no se ha podido validar la aceleración CUDA en este equipo.
+
+### 2. Decisión sobre las pruebas de aceleración GPU
+
+Tras las distintas pruebas realizadas con las GPU Intel y NVIDIA de los equipos disponibles, se identifican las siguientes limitaciones:
+
+- **Intel HD Graphics 4400:** Vulkan detecta la GPU, pero no dispone de la característica `storageBuffer16BitAccess` requerida por el backend Vulkan de llama.cpp.
+- **NVIDIA GeForce GT 730:** se consigue compilar llama.cpp con soporte CUDA para `sm_35`, pero no se consigue cargar el controlador NVIDIA y establecer la comunicación con la GPU.
+- **Máquina virtual:** Vulkan detecta únicamente `llvmpipe`, que realiza las operaciones mediante CPU y no permite comprobar la aceleración mediante GPU.
+
+Se decide no continuar dedicando tiempo a resolver los problemas de controladores y compatibilidad GPU, debido a la proximidad de la fecha de entrega y a la necesidad de completar los scripts y la memoria.
+
+**Resultado:** las pruebas de aceleración GPU quedan documentadas como una línea de trabajo exploratoria que no ha podido completarse. La evaluación principal de ambos servidores se centrará en la ejecución mediante CPU.
+
+### 3. Planificación de la finalización del trabajo
+
+Se establece como prioridad completar los scripts de instalación, configuración, arranque, administración y desinstalación de GPT4All y llama.cpp.
+
+La finalización de los scripts incluirá la definición de los escenarios de prueba que se utilizarán para demostrar el funcionamiento de ambos servicios, así como las comprobaciones necesarias para validar sus respectivas API.
+
+Una vez terminados y probados los scripts, se completará la memoria utilizando los procedimientos realmente ejecutados, las configuraciones aplicadas, los escenarios preparados y los resultados obtenidos.
+
+**Resultado:** se establece el orden de trabajo para la entrega: primero finalizar y validar los scripts, incluyendo la preparación de los escenarios de prueba, y posteriormente completar la memoria a partir de las pruebas realizadas.
