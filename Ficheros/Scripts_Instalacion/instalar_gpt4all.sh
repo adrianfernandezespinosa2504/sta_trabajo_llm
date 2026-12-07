@@ -1,5 +1,5 @@
 #!/bin/bash
-# instalar_gpt4all.sh - versión 7 (07/12/26)
+# instalar_gpt4all.sh - versión 8 (07/12/26)
 # Instalación de GPT4All desde código fuente, con backend CPU o CUDA.
 # Las dependencias (compilador, Qt6, CUDA...) se instalan mediante paquetes (dnf).
 # Cada versión se compila en su propia carpeta y se ejecuta desde ella:
@@ -112,6 +112,10 @@ else
                     #    La dependencia QXlsx usa Qt6::GuiPrivate sin cargarlo: se carga con un
                     #    fichero auxiliar (CMAKE_PROJECT_QXlsx_INCLUDE) sin modificar el código original.
                     echo 'find_package(Qt6GuiPrivate CONFIG REQUIRED)' > "$QT_PRIVATE"
+                    # La configuración guardada de una compilación anterior (CMakeCache.txt) se borra:
+                    # si cambia el compilador, CMake la rehace ignorando las opciones de la línea de
+                    # comandos (p. ej. volvería a activar los tests). El código ya compilado se reutiliza.
+                    rm -f "$BUILD_DIR/CMakeCache.txt"
                     echo "== 3/5 Configurando (CMake + Ninja, backend $BACKEND)"
                     if cmake -S gpt4all-chat -B "$BUILD_DIR" -G Ninja \
                              -DCMAKE_BUILD_TYPE=Release \

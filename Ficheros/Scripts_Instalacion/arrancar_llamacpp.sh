@@ -1,10 +1,10 @@
 #!/bin/bash
-# arrancar_llamacpp.sh - versión 10 (07/12/26)
+# arrancar_llamacpp.sh - versión 11 (07/12/26)
 # Arranque de llama-server en modo router (carga bajo demanda los modelos de DIR_MODELOS)
 # Uso (como root):
 #   ./arrancar_llamacpp.sh                 versión CPU  (puerto 9931)
 #   BACKEND=cuda ./arrancar_llamacpp.sh    versión CUDA (puerto 9932, capas en la GPU)
-#   Otras variables modificables al lanzarlo: HOST, PUERTO, HILOS, CAPAS_GPU
+#   Otras variables modificables al lanzarlo: HOST, PUERTO, HILOS, CONTEXTO, CAPAS_GPU
 #   Ejemplo: HOST=0.0.0.0 HILOS=4 ./arrancar_llamacpp.sh
 
 # Variables
@@ -13,6 +13,9 @@ DIR_MODELOS="/root/defensa-Fernandez_Espinosa_Adrian/Modelos"
 DIR_LOG="/var/log/sta_trabajo"
 HOST="${HOST:-127.0.0.1}"
 HILOS="${HILOS:-4}"                         # hilos de CPU (mismo valor que en GPT4All para comparar)
+CONTEXTO="${CONTEXTO:-2048}"                # tokens de contexto (por defecto en GPT4All: 2048). Sin esta
+                                            # opción se reserva el máximo del modelo (128K en Llama 3.2):
+                                            # varios GB de memoria, que no caben en los 2 GB de la GT 730
 ESPERA_MAX=60                               # segundos máximos de espera al arranque
 
 # Valores que dependen del backend
@@ -54,12 +57,14 @@ else
     ls -1 "$DIR_MODELOS"/*.gguf
 
     # Arranque en segundo plano (nohup: sigue funcionando aunque se cierre la terminal)
-    # --threads: hilos de CPU   --n-gpu-layers: capas del modelo que se llevan a la GPU
+    # --threads: hilos de CPU   --ctx-size: tamaño del contexto
+    # --n-gpu-layers: capas del modelo que se llevan a la GPU
     nohup "$LLAMA_BIN" \
         --models-dir "$DIR_MODELOS" \
         --models-max 1 \
         --reasoning off \
         --threads "$HILOS" \
+        --ctx-size "$CONTEXTO" \
         --n-gpu-layers "$CAPAS_GPU" \
         --host "$HOST" \
         --port "$PUERTO" > "$LOG" 2>&1 &
@@ -82,7 +87,7 @@ else
 
     if [ "$estado" = "listo" ]; then
         echo "llama-server ($BACKEND) arrancado (PID $PID) en http://$HOST:$PUERTO tras $segundos s"
-        echo "Hilos: $HILOS   Capas en GPU: $CAPAS_GPU   Registro: $LOG"
+        echo "Hilos: $HILOS   Contexto: $CONTEXTO   Capas en GPU: $CAPAS_GPU   Registro: $LOG"
     elif [ "$estado" = "caido" ]; then
         echo "ERROR: llama-server ha terminado durante el arranque. Últimas líneas del registro:"
         tail -n 15 "$LOG"

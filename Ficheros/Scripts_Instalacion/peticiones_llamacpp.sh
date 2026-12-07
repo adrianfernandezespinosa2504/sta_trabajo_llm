@@ -1,5 +1,5 @@
 #!/bin/bash
-# peticiones_llamacpp.sh - versión 5 (07/12/26)
+# peticiones_llamacpp.sh - versión 6 (07/12/26)
 # Cliente interactivo de la API (compatible con OpenAI) de llama-server.
 # Muestra la respuesta y las métricas de rendimiento, y las guarda en un CSV
 # para comparar después CPU/GPU y llama.cpp/GPT4All.
@@ -16,6 +16,9 @@ else
     SERVIDOR="${SERVIDOR:-http://127.0.0.1:9931}"
 fi
 CSV="${CSV:-/var/log/sta_trabajo/resultados.csv}"
+TEMPERATURA="${TEMPERATURA:-0}"                 # 0 = respuesta determinista (siempre el token más probable).
+                                                # Se envía siempre: si no, cada servicio usa la suya por defecto
+                                                # (llama.cpp 0.8, API de GPT4All 1.0) y no son comparables
 
 # Programa python que extrae los identificadores de GET /v1/models (uno por línea)
 PY_MODELOS='
@@ -34,6 +37,7 @@ import json, sys
 print(json.dumps({"model": sys.argv[1],
                   "messages": [{"role": "user", "content": sys.argv[2]}],
                   "max_tokens": int(sys.argv[3]),
+                  "temperature": float(sys.argv[4]),
                   "stream": False}))'
 
 # Programa python que muestra la respuesta y las métricas y las añade al CSV
@@ -94,7 +98,7 @@ fi
 
 while [ "$salir" -eq 0 ]; do
     echo
-    echo "Peticiones a llama-server ($SERVIDOR, backend: $BACKEND):"
+    echo "Peticiones a llama-server ($SERVIDOR, backend: $BACKEND, temperatura: $TEMPERATURA):"
     echo "  1.- Consultar modelos disponibles"
     echo "  2.- Enviar petición al servidor"
     echo "  3.- Salir"
@@ -129,7 +133,7 @@ while [ "$salir" -eq 0 ]; do
 
                     if [[ "$tokens" =~ ^[0-9]+$ ]] && [ "$tokens" -gt 0 ]; then
                         echo "Enviando petición a $modelo..."
-                        cuerpo=$(python3 -c "$PY_CUERPO" "$modelo" "$pregunta" "$tokens")
+                        cuerpo=$(python3 -c "$PY_CUERPO" "$modelo" "$pregunta" "$tokens" "$TEMPERATURA")
 
                         # -w añade al final el tiempo total medido por el cliente
                         # (incluye la carga del modelo si es la primera petición a ese modelo)

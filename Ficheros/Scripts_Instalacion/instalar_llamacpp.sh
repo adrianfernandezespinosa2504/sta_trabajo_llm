@@ -1,5 +1,5 @@
 #!/bin/bash
-# instalar_llamacpp.sh - versión 10 (07/12/26)
+# instalar_llamacpp.sh - versión 11 (07/12/26)
 # Instalación de llama.cpp desde código fuente, con backend CPU o CUDA.
 # Las dependencias de compilación se instalan mediante paquetes (dnf).
 # Las dos versiones pueden estar instaladas a la vez:
@@ -100,6 +100,10 @@ else
                     #    Compilador fijado al GCC del sistema (/usr/bin), para que el resultado no
                     #    dependa de si en la terminal se activó otro (p. ej. GCC Toolset 15).
                     #    Tests y ejemplos desactivados: no hacen falta para el servidor.
+                    # La configuración guardada de una compilación anterior (CMakeCache.txt) se borra:
+                    # si cambia el compilador, CMake la rehace ignorando las opciones de la línea de
+                    # comandos (p. ej. volvería a activar los tests). El código ya compilado se reutiliza.
+                    rm -f "$BUILD_DIR/CMakeCache.txt"
                     echo "== 3/5 Configurando (CMake + Ninja, backend $BACKEND)"
                     if cmake -S "$LLAMA_DIR" -B "$BUILD_DIR" -G Ninja \
                              -DCMAKE_BUILD_TYPE=Release \
