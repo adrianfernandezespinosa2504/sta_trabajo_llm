@@ -1,10 +1,10 @@
 #!/bin/bash
-# peticiones_gpt4all.sh - versión 2 (07/12/26)
+# peticiones_gpt4all.sh - versión 3 (07/12/26)
 # Cliente interactivo de la API (compatible con OpenAI) de GPT4All.
 # Muestra la respuesta y las métricas de rendimiento, y las guarda en un CSV
 # para comparar después CPU/GPU y llama.cpp/GPT4All.
 # Uso: ./peticiones_gpt4all.sh
-#   SERVIDOR=http://127.0.0.1:4891 BACKEND=cpu ./peticiones_gpt4all.sh
+#   BACKEND=cuda ./peticiones_gpt4all.sh   (etiqueta "cuda" en el CSV; mismo puerto 4891)
 
 # pipefail: una tubería (curl | python3) falla si falla cualquiera de sus comandos
 set -o pipefail

@@ -1,20 +1,22 @@
 #!/bin/bash
-# desinstalar_gpt4all.sh - versión 3 (07/12/26)
-# Deshace lo que hacen instalar_gpt4all.sh y configurar_gpt4all.sh
+# desinstalar_gpt4all.sh - versión 4 (07/12/26)
+# Deshace lo que hacen instalar_gpt4all.sh y configurar_gpt4all.sh para la versión indicada
 # Uso (como root, con GPT4All parado):
-#   ./desinstalar_gpt4all.sh                   borra los ficheros compilados (build*)
-#   ./desinstalar_gpt4all.sh --codigo          además, borra el código fuente (/root/gpt4all)
-#   ./desinstalar_gpt4all.sh --configuracion   además, borra GPT4All.ini
-#   ./desinstalar_gpt4all.sh --dependencias    además, desinstala con dnf los paquetes
-#                                              que instaló instalar_gpt4all.sh
-#   (las opciones se pueden combinar; los modelos nunca se borran)
+#   ./desinstalar_gpt4all.sh                 borra la compilación CPU  (build-cpu)
+#   BACKEND=cuda ./desinstalar_gpt4all.sh    borra la compilación CUDA (build-cuda)
+#   Opciones (combinables; los modelos nunca se borran):
+#     --codigo          además, borra todo el código fuente (/root/gpt4all), con las dos compilaciones
+#     --configuracion   además, borra GPT4All.ini
+#     --dependencias    además, desinstala con dnf los paquetes que instaló
+#                       instalar_gpt4all.sh para esa versión
 
 # Variables
+BACKEND="${BACKEND:-cpu}"
 GPT4ALL_DIR="/root/gpt4all"
-GPT4ALL_BIN="$GPT4ALL_DIR/build-cpu/bin/chat"
+BUILD_DIR="$GPT4ALL_DIR/build-$BACKEND"
 CONFIG_FILE="/root/.config/nomic.ai/GPT4All.ini"
 DIR_ESTADO="/var/lib/sta_trabajo"
-FICH_PAQUETES="$DIR_ESTADO/gpt4all_paquetes.txt"
+FICH_PAQUETES="$DIR_ESTADO/gpt4all_${BACKEND}_paquetes.txt"
 
 # Lectura de opciones
 BORRAR_CODIGO=0
@@ -32,23 +34,23 @@ done
 
 if [ "$(id -u)" -ne 0 ]; then
     echo "ERROR: hay que ejecutar el script como root (su -)"
+elif [ "$BACKEND" != "cpu" ] && [ "$BACKEND" != "cuda" ]; then
+    echo "ERROR: BACKEND debe ser cpu o cuda (valor actual: $BACKEND)"
 elif [ -n "$OPCION_MALA" ]; then
     echo "ERROR: opción no válida: $OPCION_MALA (válidas: --codigo --configuracion --dependencias)"
-elif pgrep -f "^$GPT4ALL_DIR/build" > /dev/null; then
+elif pgrep -f "^/root/gpt4all/build" > /dev/null; then
     echo "ERROR: GPT4All está en ejecución. Páralo antes con ./parar_gpt4all.sh"
 else
 
-    # 1. Ficheros compilados (todas las carpetas build*: build, build-cpu, build-cuda...)
-    if ls -d "$GPT4ALL_DIR"/build* > /dev/null 2>&1; then
-        for carpeta in "$GPT4ALL_DIR"/build*; do
-            rm -rf "$carpeta"
-            echo "Eliminado $carpeta"
-        done
+    # 1. Compilación de esta versión
+    if [ -d "$BUILD_DIR" ]; then
+        rm -rf "$BUILD_DIR"
+        echo "Eliminada la compilación $BUILD_DIR"
     else
-        echo "No hay carpetas de compilación en $GPT4ALL_DIR"
+        echo "No existe $BUILD_DIR (¿estaba compilada la versión $BACKEND?)"
     fi
 
-    # 2. (Opcional) Código fuente
+    # 2. (Opcional) Todo el código fuente
     if [ "$BORRAR_CODIGO" -eq 1 ] && [ -d "$GPT4ALL_DIR" ]; then
         rm -rf "$GPT4ALL_DIR"
         echo "Eliminado el código fuente $GPT4ALL_DIR"
@@ -60,11 +62,11 @@ else
         echo "Eliminada la configuración $CONFIG_FILE"
     fi
 
-    # 4. (Opcional) Dependencias instaladas por paquetes
+    # 4. (Opcional) Dependencias instaladas por paquetes para esta versión
     if [ "$BORRAR_DEPENDENCIAS" -eq 1 ]; then
         if [ -s "$FICH_PAQUETES" ]; then
             paquetes=$(tr '\n' ' ' < "$FICH_PAQUETES")
-            echo "Desinstalando paquetes instalados por instalar_gpt4all.sh: $paquetes"
+            echo "Desinstalando paquetes instalados por instalar_gpt4all.sh ($BACKEND): $paquetes"
             if dnf remove -y $paquetes; then
                 rm -f "$FICH_PAQUETES"
             fi
@@ -77,9 +79,9 @@ else
     fi
 
     # Comprobación final
-    if [ -e "$GPT4ALL_BIN" ]; then
-        echo "AVISO: todavía existe $GPT4ALL_BIN"
+    if [ -e "$BUILD_DIR/bin/chat" ]; then
+        echo "AVISO: todavía existe $BUILD_DIR/bin/chat"
     else
-        echo "GPT4All desinstalado correctamente"
+        echo "GPT4All ($BACKEND) desinstalado correctamente"
     fi
 fi

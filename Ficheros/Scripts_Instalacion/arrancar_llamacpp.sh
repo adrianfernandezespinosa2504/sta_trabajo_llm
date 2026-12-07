@@ -1,18 +1,31 @@
 #!/bin/bash
-# arrancar_llamacpp.sh - versión 9 (07/12/26)
+# arrancar_llamacpp.sh - versión 10 (07/12/26)
 # Arranque de llama-server en modo router (carga bajo demanda los modelos de DIR_MODELOS)
-# Uso (como root): ./arrancar_llamacpp.sh
-#   Dirección y puerto modificables sin editar el script:
-#   HOST=0.0.0.0 PUERTO=9931 ./arrancar_llamacpp.sh
+# Uso (como root):
+#   ./arrancar_llamacpp.sh                 versión CPU  (puerto 9931)
+#   BACKEND=cuda ./arrancar_llamacpp.sh    versión CUDA (puerto 9932, capas en la GPU)
+#   Otras variables modificables al lanzarlo: HOST, PUERTO, HILOS, CAPAS_GPU
+#   Ejemplo: HOST=0.0.0.0 HILOS=4 ./arrancar_llamacpp.sh
 
 # Variables
-LLAMA_BIN="/usr/local/bin/llama-server"     # ejecutable instalado desde código fuente
+BACKEND="${BACKEND:-cpu}"
 DIR_MODELOS="/root/defensa-Fernandez_Espinosa_Adrian/Modelos"
 DIR_LOG="/var/log/sta_trabajo"
-LOG="$DIR_LOG/llamacpp.log"
-HOST="${HOST:-127.0.0.1}"                   # valor por defecto si no se indica al lanzarlo
-PUERTO="${PUERTO:-9931}"
+HOST="${HOST:-127.0.0.1}"
+HILOS="${HILOS:-4}"                         # hilos de CPU (mismo valor que en GPT4All para comparar)
 ESPERA_MAX=60                               # segundos máximos de espera al arranque
+
+# Valores que dependen del backend
+if [ "$BACKEND" = "cpu" ]; then
+    LLAMA_BIN="/usr/local/bin/llama-server"
+    PUERTO="${PUERTO:-9931}"
+    CAPAS_GPU="0"                           # ninguna capa en la GPU
+elif [ "$BACKEND" = "cuda" ]; then
+    LLAMA_BIN="/opt/llama.cpp-cuda/bin/llama-server"
+    PUERTO="${PUERTO:-9932}"
+    CAPAS_GPU="${CAPAS_GPU:-99}"            # 99 = todas las capas que quepan en la GPU
+fi
+LOG="$DIR_LOG/llamacpp-$BACKEND.log"
 
 # Si HOST es 0.0.0.0 (todas las interfaces), la comprobación se hace por 127.0.0.1
 if [ "$HOST" = "0.0.0.0" ]; then
@@ -23,27 +36,31 @@ fi
 
 if [ "$(id -u)" -ne 0 ]; then
     echo "ERROR: hay que ejecutar el script como root (su -)"
+elif [ "$BACKEND" != "cpu" ] && [ "$BACKEND" != "cuda" ]; then
+    echo "ERROR: BACKEND debe ser cpu o cuda (valor actual: $BACKEND)"
 elif [ ! -x "$LLAMA_BIN" ]; then
-    echo "ERROR: no existe el ejecutable $LLAMA_BIN (¿está instalado?)"
+    echo "ERROR: no existe el ejecutable $LLAMA_BIN (¿está instalada la versión $BACKEND?)"
 elif [ ! -d "$DIR_MODELOS" ]; then
     echo "ERROR: no existe el directorio de modelos $DIR_MODELOS"
 elif ! ls "$DIR_MODELOS"/*.gguf > /dev/null 2>&1; then
     echo "ERROR: no hay modelos .gguf en $DIR_MODELOS"
-elif pgrep -x llama-server > /dev/null; then
-    # pgrep -x compara el nombre exacto del proceso
-    echo "llama-server ya está en ejecución (PID: $(pgrep -x llama-server | tr '\n' ' '))"
+elif pgrep -f "^$LLAMA_BIN" > /dev/null; then
+    # Se busca por la ruta del ejecutable: así se distinguen la versión CPU y la CUDA
+    echo "llama-server ($BACKEND) ya está en ejecución (PID: $(pgrep -f "^$LLAMA_BIN" | tr '\n' ' '))"
 elif ! mkdir -p "$DIR_LOG"; then
     echo "ERROR: no se puede crear $DIR_LOG"
 else
     echo "Modelos disponibles en $DIR_MODELOS:"
     ls -1 "$DIR_MODELOS"/*.gguf
 
-    # Arranque en segundo plano
-    # nohup: el servidor sigue funcionando aunque se cierre la terminal
+    # Arranque en segundo plano (nohup: sigue funcionando aunque se cierre la terminal)
+    # --threads: hilos de CPU   --n-gpu-layers: capas del modelo que se llevan a la GPU
     nohup "$LLAMA_BIN" \
         --models-dir "$DIR_MODELOS" \
         --models-max 1 \
         --reasoning off \
+        --threads "$HILOS" \
+        --n-gpu-layers "$CAPAS_GPU" \
         --host "$HOST" \
         --port "$PUERTO" > "$LOG" 2>&1 &
     PID=$!
@@ -55,7 +72,7 @@ else
         sleep 1
         segundos=$((segundos + 1))
         if ! kill -0 "$PID" 2> /dev/null; then
-            estado="caido"                  # el proceso ya no existe
+            estado="caido"
         elif curl -fsS "http://$HOST_PRUEBA:$PUERTO/health" > /dev/null 2>&1; then
             estado="listo"
         elif [ "$segundos" -ge "$ESPERA_MAX" ]; then
@@ -64,8 +81,8 @@ else
     done
 
     if [ "$estado" = "listo" ]; then
-        echo "llama-server arrancado (PID $PID) en http://$HOST:$PUERTO tras $segundos s"
-        echo "Registro: $LOG"
+        echo "llama-server ($BACKEND) arrancado (PID $PID) en http://$HOST:$PUERTO tras $segundos s"
+        echo "Hilos: $HILOS   Capas en GPU: $CAPAS_GPU   Registro: $LOG"
     elif [ "$estado" = "caido" ]; then
         echo "ERROR: llama-server ha terminado durante el arranque. Últimas líneas del registro:"
         tail -n 15 "$LOG"

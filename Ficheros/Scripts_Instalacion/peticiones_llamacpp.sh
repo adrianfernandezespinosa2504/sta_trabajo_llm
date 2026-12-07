@@ -1,16 +1,20 @@
 #!/bin/bash
-# peticiones_llamacpp.sh - versión 4 (07/12/26)
+# peticiones_llamacpp.sh - versión 5 (07/12/26)
 # Cliente interactivo de la API (compatible con OpenAI) de llama-server.
 # Muestra la respuesta y las métricas de rendimiento, y las guarda en un CSV
 # para comparar después CPU/GPU y llama.cpp/GPT4All.
 # Uso: ./peticiones_llamacpp.sh
-#   SERVIDOR=http://127.0.0.1:9931 BACKEND=cpu ./peticiones_llamacpp.sh
+#   BACKEND=cuda ./peticiones_llamacpp.sh   (versión CUDA, puerto 9932)
 
 # pipefail: una tubería (curl | python3) falla si falla cualquiera de sus comandos
 set -o pipefail
 
-SERVIDOR="${SERVIDOR:-http://127.0.0.1:9931}"
-BACKEND="${BACKEND:-cpu}"                       # etiqueta para el CSV: cpu o cuda
+BACKEND="${BACKEND:-cpu}"                       # cpu (puerto 9931) o cuda (puerto 9932)
+if [ "$BACKEND" = "cuda" ]; then
+    SERVIDOR="${SERVIDOR:-http://127.0.0.1:9932}"
+else
+    SERVIDOR="${SERVIDOR:-http://127.0.0.1:9931}"
+fi
 CSV="${CSV:-/var/log/sta_trabajo/resultados.csv}"
 
 # Programa python que extrae los identificadores de GET /v1/models (uno por línea)
