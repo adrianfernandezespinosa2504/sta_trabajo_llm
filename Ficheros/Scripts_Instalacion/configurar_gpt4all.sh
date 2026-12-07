@@ -1,30 +1,58 @@
 #!/bin/bash
-# configurar_gpt4all.sh - version 1 (14/11/26)
-# Configuración del servidor HTTP de GPT4All
+# configurar_gpt4all.sh - versión 2 (07/12/26)
+# Genera el fichero de configuración de GPT4All (GPT4All.ini) para que arranque
+# con el servidor HTTP activo, sin el asistente del primer arranque y sin enviar datos.
+# No necesita que GPT4All se haya abierto antes.
+# Uso (como root, con GPT4All cerrado): ./configurar_gpt4all.sh
 
 # Variables
-CONFIG_FILE="/root/.config/nomic.ai/GPT4All.ini"
+CONFIG_DIR="/root/.config/nomic.ai"
+CONFIG_FILE="$CONFIG_DIR/GPT4All.ini"
 MODEL_DIR="/root/defensa-Fernandez_Espinosa_Adrian/Modelos"
+GPT4ALL_BIN="/root/gpt4all/build-cpu/bin/chat"
+PUERTO=4891
+HILOS=4                 # hilos de CPU para la inferencia
+VERSION_APP="3.10.0"    # versión de la aplicación (evita el asistente del primer arranque)
 
-# Comprobación de directorios y ficheros
-if [ -d "$MODEL_DIR" ]; then
-    if [ -f "$CONFIG_FILE" ]; then
-
-        # Eliminación de las opciones anteriores
-        if sed -i '/^serverChat=/d; /^networkPort=/d; /^modelPath=/d' "$CONFIG_FILE"; then
-
-            # Inserción de las opciones en General
-            if sed -i "/^\[General\]/a serverChat=true\nnetworkPort=4891\nmodelPath=$MODEL_DIR/" "$CONFIG_FILE"; then
-                echo "Configuración de GPT4All realizada correctamente"
-            else
-                echo "Error al configurar GPT4All"
-            fi
-        else
-            echo "Error al modificar el fichero de configuración"
-        fi
-    else
-        echo "Error: no existe el fichero GPT4All.ini"
-    fi
+if [ "$(id -u)" -ne 0 ]; then
+    echo "ERROR: hay que ejecutar el script como root (su -)"
+elif [ ! -d "$MODEL_DIR" ]; then
+    echo "ERROR: no existe el directorio de modelos $MODEL_DIR"
+elif pgrep -f "^$GPT4ALL_BIN" > /dev/null; then
+    # GPT4All reescribe el fichero al cerrarse: hay que configurarlo con la aplicación cerrada
+    echo "ERROR: GPT4All está en ejecución. Páralo antes con ./parar_gpt4all.sh"
 else
-    echo "Error: no existe el directorio de modelos"
+    mkdir -p "$CONFIG_DIR"
+
+    # Copia de seguridad de la configuración anterior, si existe
+    if [ -f "$CONFIG_FILE" ]; then
+        cp "$CONFIG_FILE" "$CONFIG_FILE.bak"
+        echo "Copia de la configuración anterior: $CONFIG_FILE.bak"
+    fi
+
+    # Parámetros:
+    #   serverChat=true             activa la API HTTP (con false el puerto se abre pero responde 401)
+    #   networkPort                 puerto de la API (solo escucha en 127.0.0.1)
+    #   modelPath                   directorio de modelos compartido con llama.cpp
+    #   threadCount                 hilos de CPU para la inferencia
+    #   download/lastVersionStarted versión ya iniciada: no muestra el asistente del primer arranque
+    #   network/isActive            false: no comparte conversaciones (Datalake)
+    #   network/usageStatsActive    false: no envía estadísticas de uso
+    cat > "$CONFIG_FILE" << FIN
+[General]
+serverChat=true
+networkPort=$PUERTO
+modelPath=$MODEL_DIR/
+threadCount=$HILOS
+
+[download]
+lastVersionStarted=$VERSION_APP
+
+[network]
+isActive=false
+usageStatsActive=false
+FIN
+
+    echo "Configuración escrita en $CONFIG_FILE:"
+    cat "$CONFIG_FILE"
 fi
