@@ -1,10 +1,12 @@
 #!/bin/bash
-# arrancar_llamacpp.sh - versión 11 (07/12/26)
+# arrancar_llamacpp.sh - versión 12 (10/12/26)
+# v12: CAPAS_GPU=auto deja que llama.cpp calcule cuántas capas caben en la memoria libre de la GPU
+#      (si se fija un número, el ajuste automático se desactiva); LOTE fija --ubatch-size (opcional)
 # Arranque de llama-server en modo router (carga bajo demanda los modelos de DIR_MODELOS)
 # Uso (como root):
 #   ./arrancar_llamacpp.sh                 versión CPU  (puerto 9931)
 #   BACKEND=cuda ./arrancar_llamacpp.sh    versión CUDA (puerto 9932, capas en la GPU)
-#   Otras variables modificables al lanzarlo: HOST, PUERTO, HILOS, CONTEXTO, CAPAS_GPU
+#   Otras variables modificables al lanzarlo: HOST, PUERTO, HILOS, CONTEXTO, CAPAS_GPU (número o auto), LOTE
 #   Ejemplo: HOST=0.0.0.0 HILOS=4 ./arrancar_llamacpp.sh
 
 # Variables
@@ -29,6 +31,23 @@ elif [ "$BACKEND" = "cuda" ]; then
     CAPAS_GPU="${CAPAS_GPU:-99}"            # 99 = todas las capas que quepan en la GPU
 fi
 LOG="$DIR_LOG/llamacpp-$BACKEND.log"
+
+# Opción de capas en GPU: con "auto" no se pasa --n-gpu-layers y llama.cpp ajusta las capas
+# a la memoria libre de la GPU; con un número, se usa ese número
+if [ "$CAPAS_GPU" = "auto" ]; then
+    OPCION_CAPAS=""
+else
+    OPCION_CAPAS="--n-gpu-layers $CAPAS_GPU"
+fi
+
+# Opción de lote físico (--ubatch-size, 512 por defecto): un valor menor reduce la memoria
+# temporal que usa la GPU al procesar el prompt (útil en la GT 730, de 2 GB)
+LOTE="${LOTE:-}"
+if [ -n "$LOTE" ]; then
+    OPCION_LOTE="--ubatch-size $LOTE"
+else
+    OPCION_LOTE=""
+fi
 
 # Si HOST es 0.0.0.0 (todas las interfaces), la comprobación se hace por 127.0.0.1
 if [ "$HOST" = "0.0.0.0" ]; then
@@ -65,7 +84,7 @@ else
         --reasoning off \
         --threads "$HILOS" \
         --ctx-size "$CONTEXTO" \
-        --n-gpu-layers "$CAPAS_GPU" \
+        $OPCION_CAPAS $OPCION_LOTE \
         --host "$HOST" \
         --port "$PUERTO" > "$LOG" 2>&1 &
     PID=$!
@@ -87,7 +106,7 @@ else
 
     if [ "$estado" = "listo" ]; then
         echo "llama-server ($BACKEND) arrancado (PID $PID) en http://$HOST:$PUERTO tras $segundos s"
-        echo "Hilos: $HILOS   Contexto: $CONTEXTO   Capas en GPU: $CAPAS_GPU   Registro: $LOG"
+        echo "Hilos: $HILOS   Contexto: $CONTEXTO   Capas en GPU: $CAPAS_GPU   Lote: ${LOTE:-512}   Registro: $LOG"
     elif [ "$estado" = "caido" ]; then
         echo "ERROR: llama-server ha terminado durante el arranque. Últimas líneas del registro:"
         tail -n 15 "$LOG"
