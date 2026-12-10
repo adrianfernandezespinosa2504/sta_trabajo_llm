@@ -1,5 +1,6 @@
 #!/bin/bash
-# instalar_llamacpp.sh - versión 11 (07/12/26)
+# instalar_llamacpp.sh - versión 12 (10/12/26)
+# v12: añadido cuda-nvml-devel-11-8 (cabecera nvml.h, necesaria para compilar ggml-cuda.cu)
 # Instalación de llama.cpp desde código fuente, con backend CPU o CUDA.
 # Las dependencias de compilación se instalan mediante paquetes (dnf).
 # Las dos versiones pueden estar instaladas a la vez:
@@ -23,7 +24,7 @@ DEPENDENCIAS="git cmake gcc-c++ ninja-build"
 CUDA_DIR="/usr/local/cuda-11.8"
 CUDA_ARQ="35"
 CUDA_REPO="https://developer.download.nvidia.com/compute/cuda/repos/rhel9/x86_64/cuda-rhel9.repo"
-DEPENDENCIAS_CUDA="cuda-nvcc-11-8 cuda-cudart-devel-11-8 libcublas-devel-11-8 cuda-driver-devel-11-8"
+DEPENDENCIAS_CUDA="cuda-nvcc-11-8 cuda-cudart-devel-11-8 libcublas-devel-11-8 cuda-driver-devel-11-8 cuda-nvml-devel-11-8"
 
 # Valores que dependen del backend
 if [ "$BACKEND" = "cpu" ]; then
