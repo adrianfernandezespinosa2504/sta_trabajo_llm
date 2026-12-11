@@ -1,0 +1,47 @@
+advertencia:Could not load key gpg-pubkey-9fc2f927-63c812d4
+Última comprobación de caducidad de metadatos hecha hace 2:40:16, el mié 09 dic 2026 21:05:30.
+El paquete gcc-11.5.0-17.el9_9.alma.1.x86_64 ya está instalado.
+El paquete make-1:4.3-8.el9.x86_64 ya está instalado.
+El paquete elfutils-libelf-devel-0.195-1.el9.alma.1.x86_64 ya está instalado.
+Dependencias resueltas.
+Nada por hacer.
+¡Listo!
+== 1/6 Instalador ya disponible en /root/defensa-Fernandez_Espinosa_Adrian/Otros
+== 2/6 Parando el entorno gráfico
+Tras 0 s, nouveau lo usan 1 componente(s)
+== 3/6 Descargando el controlador nouveau
+== 4/6 Instalando el controlador NVIDIA 470.256.02 (registro: /var/log/nvidia-installer.log)
+Verifying archive integrity... OK
+Uncompressing NVIDIA Accelerated Graphics Driver for Linux-x86_64 470.256.02..........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+
+WARNING: Unable to determine the path to install the libglvnd EGL vendor library config files. Check that you have pkg-config and the libglvnd development libraries installed, or specify a path with --glvnd-egl-config-path.
+
+== 5/6 Cargando el módulo nvidia
+Wed Dec  9 23:47:27 2026       
++-----------------------------------------------------------------------------+
+| NVIDIA-SMI 470.256.02   Driver Version: 470.256.02   CUDA Version: 11.4     |
+|-------------------------------+----------------------+----------------------+
+| GPU  Name        Persistence-M| Bus-Id        Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp  Perf  Pwr:Usage/Cap|         Memory-Usage | GPU-Util  Compute M. |
+|                               |                      |               MIG M. |
+|===============================+======================+======================|
+|   0  NVIDIA GeForce ...  Off  | 00000000:01:00.0 N/A |                  N/A |
+| 33%   51C    P0    N/A /  N/A |      0MiB /  2001MiB |     N/A      Default |
+|                               |                      |                  N/A |
++-------------------------------+----------------------+----------------------+
+                                                                               
++-----------------------------------------------------------------------------+
+| Processes:                                                                  |
+|  GPU   GI   CI        PID   Type   Process name                  GPU Memory |
+|        ID   ID                                                   Usage      |
+|=============================================================================|
+|  No running processes found                                                 |
++-----------------------------------------------------------------------------+
+Controlador NVIDIA 470.256.02 cargado correctamente
+== 6/6 Arrancando de nuevo el entorno gráfico
+Comprobación: lsmod | grep -E 'nvidia|nouveau'
+nvidia_drm             69632  0
+nvidia_modeset       1204224  1 nvidia_drm
+nvidia              35598336  1 nvidia_modeset
+drm_kms_helper        294912  1 nvidia_drm
+drm                   679936  4 drm_kms_helper,nvidia,nvidia_drm
