@@ -1,11 +1,14 @@
 #!/bin/bash
-# arrancar_llamacpp.sh - versión 12 (10/12/26)
+# arrancar_llamacpp.sh - versión 13 (11/12/26)
+# v13: en la versión CUDA, CAPAS_GPU vale "auto" por defecto (antes 99): llama.cpp lleva a la GPU
+#      todas las capas que caben (Llama 3.2 entero; Phi-3 y Mistral solo una parte). Con 99 fallaban
+#      Phi-3 y Mistral por falta de memoria en la GT 730 (2 GB)
 # v12: CAPAS_GPU=auto deja que llama.cpp calcule cuántas capas caben en la memoria libre de la GPU
 #      (si se fija un número, el ajuste automático se desactiva); LOTE fija --ubatch-size (opcional)
 # Arranque de llama-server en modo router (carga bajo demanda los modelos de DIR_MODELOS)
 # Uso (como root):
 #   ./arrancar_llamacpp.sh                 versión CPU  (puerto 9931)
-#   BACKEND=cuda ./arrancar_llamacpp.sh    versión CUDA (puerto 9932, capas en la GPU)
+#   BACKEND=cuda ./arrancar_llamacpp.sh    versión CUDA (puerto 9932, capas en la GPU que quepan)
 #   Otras variables modificables al lanzarlo: HOST, PUERTO, HILOS, CONTEXTO, CAPAS_GPU (número o auto), LOTE
 #   Ejemplo: HOST=0.0.0.0 HILOS=4 ./arrancar_llamacpp.sh
 
@@ -28,7 +31,7 @@ if [ "$BACKEND" = "cpu" ]; then
 elif [ "$BACKEND" = "cuda" ]; then
     LLAMA_BIN="/opt/llama.cpp-cuda/bin/llama-server"
     PUERTO="${PUERTO:-9932}"
-    CAPAS_GPU="${CAPAS_GPU:-99}"            # 99 = todas las capas que quepan en la GPU
+    CAPAS_GPU="${CAPAS_GPU:-auto}"          # auto = llama.cpp calcula cuántas capas caben en la GPU
 fi
 LOG="$DIR_LOG/llamacpp-$BACKEND.log"
 
