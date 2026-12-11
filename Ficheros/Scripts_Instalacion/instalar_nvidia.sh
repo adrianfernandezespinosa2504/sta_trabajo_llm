@@ -1,5 +1,7 @@
 #!/bin/bash
-# instalar_nvidia.sh - versión 4 (10/12/26)
+# instalar_nvidia.sh - versión 5 (11/12/26)
+# v5: carga también nvidia_drm (y nvidia_modeset): crea /dev/dri/card0, sin el que Xorg no usa
+#     el controlador nvidia y el escritorio no arranca
 # v4: carga también nvidia-uvm y crea /dev/nvidia-uvm (sin ellos CUDA no detecta la GPU)
 # v3: si el controlador NVIDIA no queda cargado, vuelve a cargar nouveau antes de arrancar el escritorio
 #     (probado en lt04 el 09/12/26: 470.256.02 compila y carga con el kernel 5.14.0-lt)
@@ -106,10 +108,10 @@ else
             if sh "$DIR_DESCARGA/$INSTALADOR" -s; then
 
                 # 5. Carga del módulo y comprobación
-                echo "== 5/6 Cargando el módulo nvidia (y nvidia-uvm, necesario para CUDA)"
-                if modprobe nvidia && modprobe nvidia-uvm && nvidia-modprobe -u -c=0 && nvidia-smi; then
+                echo "== 5/6 Cargando los módulos nvidia, nvidia-uvm (CUDA) y nvidia_drm (escritorio)"
+                if modprobe nvidia && modprobe nvidia-uvm && modprobe nvidia_drm && nvidia-modprobe -u -c=0 && nvidia-smi; then
                     echo "Controlador NVIDIA $VERSION_NV cargado correctamente"
-                    ls -l /dev/nvidia*
+                    ls -l /dev/nvidia* /dev/dri/
                 else
                     echo "ERROR: el módulo nvidia no se carga (ver: dmesg | grep -i nvrm)"
                 fi
