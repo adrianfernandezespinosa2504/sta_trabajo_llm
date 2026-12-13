@@ -1,178 +1,75 @@
-# 🎓🖥️ Despliegue y evaluación de servidores LLM en Linux
-### Servicios Telemáticos Avanzados
+# 🎓🖥️ Despliegue y evaluación de servidores LLM locales en Linux
+### Servicios Telemáticos · Universidad de Sevilla · Curso 2026/2027
 
-![Linux](https://img.shields.io/badge/Linux-AlmaLinux-1793D1?logo=linux&logoColor=white)
-![C++](https://img.shields.io/badge/C++-17-00599C?logo=cplusplus&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-AlmaLinux_9.8-1793D1?logo=linux&logoColor=white)
 ![CMake](https://img.shields.io/badge/CMake-Build_System-064F8C?logo=cmake&logoColor=white)
-![GPT4All](https://img.shields.io/badge/GPT4All-LLM-00A98F)
-![llama.cpp](https://img.shields.io/badge/llama.cpp-LLM-8A2BE2)
+![CUDA](https://img.shields.io/badge/CUDA-11.8-76B900?logo=nvidia&logoColor=white)
+![GPT4All](https://img.shields.io/badge/GPT4All-3.10.0-00A98F)
+![llama.cpp](https://img.shields.io/badge/llama.cpp-1.1.0-8A2BE2)
 
-## 1. Descripción del proyecto
+## 1. Descripción
 
-Este proyecto tiene como objetivo estudiar la viabilidad del despliegue y utilización de servidores de modelos de lenguaje de gran tamaño (*Large Language Models*, LLM) en un entorno Linux, evaluando distintas alternativas de software y su comportamiento en un entorno con recursos hardware limitados.
+Instalación, administración y comparación de dos servidores de modelos de lenguaje (LLM) locales en los equipos del laboratorio, con AlmaLinux 9.8:
 
-Para ello, se estudian e implementan dos soluciones:
+- **llama.cpp (v1.1.0):** motor de inferencia en C/C++ con un servidor HTTP (`llama-server`) compatible con la API de OpenAI. Se usa en modo router: sirve varios modelos de una carpeta y los carga bajo demanda.
+- **GPT4All (v3.10.0):** aplicación de escritorio con un servidor API local compatible con OpenAI.
 
-- **GPT4All:** plataforma que permite ejecutar modelos de lenguaje de forma local y proporciona una API HTTP para interactuar con ellos.
-- **llama.cpp:** implementación en C/C++ orientada a la inferencia eficiente de modelos de lenguaje, que incorpora `llama-server` para ofrecer acceso a los modelos mediante una API HTTP compatible con OpenAI.
+Ambos se compilan desde su código fuente en dos versiones: **solo CPU** y **con aceleración CUDA** para la GPU NVIDIA GeForce GT 730. Todo el ciclo de vida está automatizado con scripts.
 
-El trabajo contempla la instalación, configuración y puesta en funcionamiento de ambos servidores, así como la evaluación de su rendimiento utilizando diferentes modelos GGUF.
+La memoria completa está en `Servicios_Trabajo-Fernandez_Espinosa_Adrian.pdf`.
 
-Se presta especial atención a la posibilidad de ejecutar los servicios sin conexión a Internet, de manera que los modelos puedan utilizarse íntegramente en el local.
+## 2. Entorno
 
-## 2. Objetivos
+| Elemento | Detalle |
+| --- | --- |
+| Sistema operativo | AlmaLinux 9.8 (kernel 5.14.0-lt) |
+| CPU | Intel Core i3-4130 (2 núcleos, 4 hilos, AVX2) |
+| RAM | 15 GiB |
+| GPU | NVIDIA GeForce GT 730 (Kepler, 2 GB, *compute capability* 3.5) |
+| CUDA / controlador | CUDA 11.8 / NVIDIA 470.256.02 |
+| Modelos (GGUF, Q4_0) | Llama 3.2 1B Instruct, Phi-3 Mini, Mistral 7B Instruct v0.1 |
 
-Los principales objetivos del proyecto son:
+## 3. Organización del repositorio
 
-- Analizar las características y requisitos de GPT4All y llama.cpp.
-- Instalar y configurar ambas soluciones en un entorno Linux.
-- Analizar el uso de GPU.
-- Desplegar modelos de lenguaje en formato GGUF.
-- Habilitar el acceso a los servidores mediante sus respectivas API HTTP.
-- Comprobar el funcionamiento de los servicios desde otros usuarios y equipos de la red.
-- Verificar la ejecución de los modelos sin conexión a Internet.
-- Evaluar el rendimiento de los modelos mediante pruebas de inferencia.
-- Comparar las alternativas estudiadas en términos de facilidad de instalación, configuración, consumo de recursos y velocidad de generación.
-
-## 3. Entorno de pruebas
-
-El entorno utilizado para el desarrollo y las pruebas es una máquina virtual con las siguientes características:
-
-| Característica         | Configuración |
-| ---------------------- | ------------- |
-| Sistema operativo      | AlmaLinux     |
-| Memoria RAM            | 8 GB          |
-| Procesadores asignados | 2             |
-| Arquitectura           | x86_64        |
-| Compatibilidad CPU     | AVX2          |
-| Entorno gráfico        | GNOME         |
-
-La máquina virtual reproduce la configuración de los equipos del laboratorio en los que se realizará la demostración.
-
-### Software empleado
-
-- Git: control de versiones.
-- CMake: configuración y compilación.
-- Compilador C/C++.
-- Ninja: herramienta de construcción.
-- Qt 6: dependencias de compilación de GPT4All.
-- curl: realización de peticiones HTTP y descarga de ficheros.
-- llama.cpp: ejecución e inferencia de modelos.
-- GPT4All: ejecución e inferencia de modelos.
-
-## 4. Modelos utilizados
-
-Se han seleccionado dos modelos de pequeño tamaño para facilitar su ejecución en un entorno con recursos limitados:
-
-| Modelo                | Repositorio                          | Cuantización |
-| --------------------- | ------------------------------------ | ------------ |
-| Qwen 3.5 0.8B         | ggml-org/Qwen3.5-0.8B-GGUF           | Q8_0         |
-| Llama 3.2 1B Instruct | bartowski/Llama-3.2-1B-Instruct-GGUF | Q4_0         |
-
-Ambos modelos se distribuyen en formato GGUF y se almacenan localmente para permitir su utilización sin conexión a Internet.
-
-## 5. Organización del repositorio
-
-La estructura del proyecto se organiza de la siguiente manera:
-
-```text id="z9k4lm"
+```text
 defensa-Fernandez_Espinosa_Adrian/
-│
-├── README.md
-│
+├── Servicios_Trabajo-Fernandez_Espinosa_Adrian.pdf   Memoria (PDF)
+├── Servicios_Trabajo-Fernandez_Espinosa_Adrian.doc   Memoria (original)
+├── README.txt                                        Instrucciones de uso de los scripts
 └── Ficheros/
-    │
-    ├── Scripts_Instalacion/
-    │   ├── instalar_llamacpp.sh
-    │   ├── arrancar_llamacpp.sh
-    │   └── desinstalar_llamacpp.sh
-    │
-    ├── Ficheros_Configuracion/
-    │
-    ├── Otros/
-    │
-    ├── minutas.txt
-    └── README.txt
+    ├── Scripts_Instalacion/    Instalación, configuración, arranque, peticiones,
+    │                           parada y desinstalación de ambos servicios
+    ├── Otros/resultados/       Resultados de las pruebas (CSV) y salidas guardadas
+    └── minutas.txt             Seguimiento cronológico del trabajo
 ```
 
-## 6. Instalación y configuración
+## 4. Uso rápido
 
-### 6.1. llama.cpp
-
-Se ha instalado llama.cpp a partir de su código fuente, utilizando CMake para generar los binarios y compilar el proyecto.
-
-La instalación se realiza en `/usr/local`, situando los ejecutables en `/usr/local/bin` y las bibliotecas compartidas en `/usr/local/lib64`.
-
-Para que el sistema pueda localizar las bibliotecas durante la ejecución, se configura el cargador dinámico de Linux:
+Todos los scripts se ejecutan como root desde `Ficheros/Scripts_Instalacion`. La versión se elige con `BACKEND=cpu` (por defecto) o `BACKEND=cuda`. Las instrucciones completas están en `README.txt`.
 
 ```bash
-echo /usr/local/lib64 > /etc/ld.so.conf.d/llama.conf
-ldconfig
+./instalar_nvidia.sh                  # controlador NVIDIA (solo CUDA; desde consola o SSH)
+./descargar_modelos.sh                # modelos GGUF
+BACKEND=cuda ./instalar_llamacpp.sh   # compila e instala llama.cpp con CUDA
+BACKEND=cuda ./arrancar_llamacpp.sh   # llama-server en el puerto 9932 (CPU: 9931)
+BACKEND=cuda ./peticiones_llamacpp.sh # cliente: lista modelos y envía peticiones
 ```
 
-El repositorio incluye scripts para automatizar las operaciones de instalación, arranque y desinstalación.
+## 5. Resultados principales
 
-### 6.2. GPT4All
+Velocidad medida por el cliente (tokens/s, petición "Cuenta del 1 al 10", temperatura 0):
 
-GPT4All se instala mediante su instalador oficial para Linux, utilizando el modo de instalación por línea de comandos.
+| Modelo | llama.cpp CPU | llama.cpp CUDA | GPT4All CPU | GPT4All CUDA |
+| --- | --- | --- | --- | --- |
+| Llama 3.2 1B | 23,0 | 11,9 | 12,6 | 9,8 |
+| Phi-3 Mini | 8,4 | 5,7 | 5,2 | 5,2 |
+| Mistral 7B | 4,7 | 3,4 | — | — |
 
-La instalación se realiza en `/opt/gpt4all`.
+- **La GPU del laboratorio no acelera la inferencia:** la versión CUDA es más lenta que la CPU con todos los modelos. La GT 730 no admite parte de las operaciones optimizadas del cálculo de atención y sus 2 GB no permiten cargar enteros Phi-3 ni Mistral.
+- **llama.cpp es más rápido que GPT4All** y más adecuado como servidor: admite acceso remoto, clave de acceso, HTTPS y devuelve métricas de rendimiento en cada respuesta.
+- **GPT4All** está orientado al uso personal: su API solo escucha en 127.0.0.1 y necesita una sesión gráfica abierta.
 
-La API HTTP del servidor debe estar habilitada para permitir la interacción con los modelos mediante peticiones REST.
+## 6. Escenarios de defensa
 
-La configuración se almacena en:
-
-```text
-~/.config/nomic.ai/GPT4All.ini
-```
-
-Los modelos GGUF se almacenan en el directorio de datos de GPT4All:
-
-```text
-~/.local/share/nomic.ai/GPT4All/
-```
-
-## 7. Ejecución de los servidores
-
-### 7.1. llama.cpp
-
-El servidor `llama-server` permite cargar un modelo local y ofrecer acceso mediante una API HTTP.
-
-Ejemplo de ejecución:
-
-```bash
-llama-server \
-    -m /root/modelos/modelo.gguf \
-    --host 127.0.0.1 \
-    --port 8080 \
-    --reasoning off
-```
-
-Se utiliza el puerto 8080 para las pruebas.
-
-### 7.2. GPT4All
-
-Una vez instalada la aplicación y habilitada la API del servidor, GPT4All proporciona un servicio HTTP en el puerto 4891.
-
-La disponibilidad del servicio y los modelos cargados pueden consultarse mediante:
-
-```bash
-curl http://localhost:4891/v1/models
-```
-
-## 8. Pruebas realizadas
-
-Las pruebas contempladas en el proyecto incluyen:
-
-- **Disponibilidad del servicio:** comprobación de que los servidores permanecen a la escucha en los puertos configurados.
-- **Acceso a la API:** realización de peticiones HTTP para consultar los modelos disponibles y solicitar inferencias.
-- **Acceso desde otros usuarios:** comprobación de que las API pueden utilizarse desde cuentas distintas a la que ejecuta los servicios.
-- **Funcionamiento sin Internet:** ejecución de los modelos con la interfaz de red deshabilitada.
-- **Rendimiento:** medición de la velocidad de generación de texto, expresada en tokens por segundo.
-- **Uso de recursos:** análisis del aprovechamiento de CPU y GPU durante la inferencia.
-
-## 9. Documentación adicional
-
-El fichero `Ficheros/minutas.txt` recoge el seguimiento cronológico del trabajo, incluyendo las decisiones tomadas, incidencias encontradas, pruebas realizadas y tareas pendientes.
-
-Los scripts de instalación, arranque y desinstalación de llama.cpp se encuentran en `Ficheros/Scripts_Instalacion/`.
+1. **Acceso remoto a llama.cpp:** lt04 (servidor, versiones CPU y CUDA a la vez) y lt03 (cliente) unidos por cable en la red 192.168.100.0/24, sin conexión a Internet.
+2. **GPT4All en local:** cliente y servidor en lt03, a través de la interfaz de bucle local.
