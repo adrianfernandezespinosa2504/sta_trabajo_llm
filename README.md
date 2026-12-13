@@ -73,3 +73,21 @@ Velocidad medida por el cliente (tokens/s, petición "Cuenta del 1 al 10", tempe
 
 1. **Acceso remoto a llama.cpp:** lt04 (servidor, versiones CPU y CUDA a la vez) y lt03 (cliente) unidos por cable en la red 192.168.100.0/24, sin conexión a Internet.
 2. **GPT4All en local:** cliente y servidor en lt03, a través de la interfaz de bucle local.
+
+## 7. Bibliografía principal
+
+La lista completa de referencias (30) está en el apartado 1.3 de la memoria.
+
+- ggml-org, repositorio de llama.cpp: https://github.com/ggml-org/llama.cpp
+- ggml-org, «llama.cpp HTTP Server» (README del servidor, v1.1.0): https://github.com/ggml-org/llama.cpp/blob/v1.1.0/tools/server/README.md
+- ggml-org, «Build llama.cpp locally» (v1.1.0): https://github.com/ggml-org/llama.cpp/blob/v1.1.0/docs/build.md
+- Nomic AI, repositorio de GPT4All: https://github.com/nomic-ai/gpt4all
+- Nomic AI, «GPT4All API Server» (v3.10.0): https://github.com/nomic-ai/gpt4all/blob/v3.10.0/gpt4all-bindings/python/docs/gpt4all_api_server/home.md
+- Nomic AI, «System Requirements» (v3.10.0): https://github.com/nomic-ai/gpt4all/blob/v3.10.0/gpt4all-chat/system_requirements.md
+- OpenAI, «API Reference – Chat Completions»: https://platform.openai.com/docs/api-reference/chat
+- Hugging Face, «GGUF»: https://huggingface.co/docs/hub/gguf
+- ggml, especificación del formato GGUF: https://github.com/ggerganov/ggml/blob/master/docs/gguf.md
+- IETF, RFC 9110 «HTTP Semantics»: https://www.rfc-editor.org/rfc/rfc9110
+- IETF, RFC 8259 «The JavaScript Object Notation (JSON) Data Interchange Format»: https://www.rfc-editor.org/rfc/rfc8259
+- NVIDIA, controlador 470.256.02 para Linux: https://us.download.nvidia.com/XFree86/Linux-x86_64/470.256.02/NVIDIA-Linux-x86_64-470.256.02.run
+- NVIDIA, repositorio de CUDA para RHEL 9: https://developer.download.nvidia.com/compute/cuda/repos/rhel9/x86_64/cuda-rhel9.repo
